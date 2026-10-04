@@ -52,5 +52,13 @@ namespace SodaL_coursework.Controllers
         {
             return View();
         }
+
+        // Exception handling re-executes the request with its original HTTP method.
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult Error()
+        {
+            Response.StatusCode = StatusCodes.Status500InternalServerError;
+            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        }
     }
 }

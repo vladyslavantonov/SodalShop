@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 using SodaL_coursework.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Спочатку спробуємо отримати рядок підключення для Render (ConnectionStrings__DefaultConnection)
 // Якщо його немає (локально), беремо звичайний DefaultConnection
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required. Configure it through User Secrets or environment variables.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
@@ -16,10 +19,13 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // 2. Identity
 builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = false)
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 // 3. MVC
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 
 // 4. Сесія
 builder.Services.AddDistributedMemoryCache();
@@ -32,26 +38,16 @@ builder.Services.AddSession(options =>
 
 var app = builder.Build();
 
-// === АВТОМАТИЧНА МІГРАЦІЯ (Щоб база створилась сама) ===
+// Schema migrations are applied explicitly, outside normal application startup.
 using (var scope = app.Services.CreateScope())
 {
-    var services = scope.ServiceProvider;
-    try
-    {
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        context.Database.Migrate();
-    }
-    catch (Exception ex)
-    {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Помилка при створенні бази даних.");
-    }
+    await IdentityInitializer.InitializeAsync(scope.ServiceProvider);
 }
 // ========================================================
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseMigrationsEndPoint();
+    app.UseDeveloperExceptionPage();
 }
 else
 {

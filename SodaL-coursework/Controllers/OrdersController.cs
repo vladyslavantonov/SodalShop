@@ -1,94 +1,72 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using SodaL_coursework.Data;
 using SodaL_coursework.Extensions;
 using SodaL_coursework.Models;
+using SodaL_coursework.ViewModels;
 
-namespace SodaL_coursework.Controllers
+namespace SodaL_coursework.Controllers;
+
+public class OrdersController : Controller
 {
-    public class OrdersController : Controller
+    private readonly ApplicationDbContext _context;
+    private readonly UserManager<IdentityUser> _users;
+    public OrdersController(ApplicationDbContext context, UserManager<IdentityUser> users)
     {
-        private readonly ApplicationDbContext _context;
-        private const string CartSessionKey = "Cart";
+        _context = context;
+        _users = users;
+    }
 
-        public OrdersController(ApplicationDbContext context)
+    [HttpGet]
+    public IActionResult Checkout()
+    {
+        var cart = ReadCart();
+        if (cart.Count == 0) return RedirectToAction("Index", "Home");
+        LoadCartView(cart);
+        return View(new CheckoutInput());
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Checkout(CheckoutInput input)
+    {
+        var cart = ReadCart();
+        if (cart.Count == 0) return RedirectToAction("Index", "Home");
+        var ids = cart.Select(i => i.ProductId).ToList();
+        var availableIds = await _context.Products.Where(p => ids.Contains(p.Id) && p.IsAvailable)
+            .Select(p => p.Id).ToListAsync();
+        if (cart.Any(i => i.Quantity < 1 || i.Quantity > CartSession.MaximumQuantity || !availableIds.Contains(i.ProductId)))
+            ModelState.AddModelError(string.Empty, "Перевірте кошик: товар недоступний або кількість некоректна.");
+
+        var userId = User.Identity?.IsAuthenticated == true ? _users.GetUserId(User) : null;
+        if (User.Identity?.IsAuthenticated == true && string.IsNullOrEmpty(userId)) return Challenge();
+        if (!ModelState.IsValid)
         {
-            _context = context;
+            LoadCartView(cart);
+            return View(input);
         }
-
-        // GET: /Orders/Checkout
-        public IActionResult Checkout()
+        var order = new Order
         {
-            // Отримуємо кошик
-            var cart = HttpContext.Session.Get<List<CartItem>>(CartSessionKey) ?? new List<CartItem>();
-
-            if (cart.Count == 0)
+            CustomerName = input.CustomerName.Trim(), PhoneNumber = input.PhoneNumber.Trim(),
+            Address = input.Address.Trim(), CreatedAt = DateTime.UtcNow, Status = "Нове",
+            UserId = userId, TotalAmount = cart.Sum(i => i.Total),
+            Items = cart.Select(i => new OrderItem
             {
-                return RedirectToAction("Index", "Home");
-            }
+                ProductId = i.ProductId, Quantity = i.Quantity, PriceAtTimeOfOrder = i.Price
+            }).ToList()
+        };
+        _context.Orders.Add(order);
+        await _context.SaveChangesAsync();
+        HttpContext.Session.Remove(CartSession.Key);
+        return RedirectToAction(nameof(OrderConfirmation), new { id = order.Id });
+    }
 
-            // Передаємо суму в ViewBag, щоб показати на сторінці
-            ViewBag.Total = cart.Sum(x => x.Total);
-            ViewBag.CartItems = cart;
-
-            return View(new Order()); // Повертаємо порожню модель для форми
-        }
-
-        // POST: /Orders/Checkout
-        [HttpPost]
-        public async Task<IActionResult> Checkout(Order order)
-        {
-            var cart = HttpContext.Session.Get<List<CartItem>>(CartSessionKey) ?? new List<CartItem>();
-
-            if (cart.Count == 0)
-            {
-                return RedirectToAction("Index", "Home");
-            }
-
-            // Валідація (чи заповнені поля)
-            if (ModelState.IsValid)
-            {
-                // 1. Заповнюємо деталі замовлення
-                order.CreatedAt = DateTime.UtcNow;
-                order.Status = "Нове";
-                order.TotalAmount = cart.Sum(x => x.Total);
-                if (User.Identity.IsAuthenticated)
-                {
-                    order.UserId = User.Identity.Name;
-                }
-
-                // 2. Переносимо товари з кошика в замовлення
-                foreach (var item in cart)
-                {
-                    var orderItem = new OrderItem
-                    {
-                        ProductId = item.ProductId,
-                        Quantity = item.Quantity,
-                        PriceAtTimeOfOrder = item.Price,
-                        // Product підтягнеться автоматично EF Core
-                    };
-                    order.Items.Add(orderItem);
-                }
-
-                // 3. Зберігаємо в БД
-                _context.Orders.Add(order);
-                await _context.SaveChangesAsync();
-
-                // 4. Очищаємо кошик
-                HttpContext.Session.Remove(CartSessionKey);
-
-                // 5. Переходимо на сторінку успіху
-                return RedirectToAction("OrderConfirmation", new { id = order.Id });
-            }
-
-            // Якщо помилка валідації - повертаємо на ту ж сторінку
-            ViewBag.Total = cart.Sum(x => x.Total);
-            ViewBag.CartItems = cart;
-            return View(order);
-        }
-
-        public IActionResult OrderConfirmation(int id)
-        {
-            return View(id);
-        }
+    [HttpGet]
+    public IActionResult OrderConfirmation(int id) => View(id);
+    private List<CartItem> ReadCart() => HttpContext.Session.Get<List<CartItem>>(CartSession.Key) ?? new();
+    private void LoadCartView(List<CartItem> cart)
+    {
+        ViewBag.Total = cart.Sum(i => i.Total);
+        ViewBag.CartItems = cart;
     }
 }

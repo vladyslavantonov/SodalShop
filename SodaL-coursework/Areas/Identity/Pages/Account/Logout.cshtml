@@ -1,0 +1,10 @@
+@page
+@model SodaL_coursework.Areas.Identity.Pages.Account.LogoutModel
+@{
+    ViewData["Title"] = "Вихід";
+}
+<h1>@ViewData["Title"]</h1>
+<form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+    <p>Вийти з облікового запису?</p>
+    <button type="submit" class="btn btn-primary">Вийти</button>
+</form>

@@ -1,7 +1,10 @@
 ﻿<!DOCTYPE html>
+@using SodaL_coursework.Security
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 <html lang="uk">
 <head>
     <meta charset="utf-8" />
+    <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Sodal Shop</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -68,9 +71,9 @@
                         <span class="shop-text" style="font-size: 1.1rem;">SHOP</span>
                     </a>
 
-                    @if (User.Identity.IsAuthenticated && User.Identity.Name == "admin@sodal.com")
+                    @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager))
                     {
-                        <a class="btn btn-outline-danger btn-sm ms-4 fw-bold" asp-controller="Admin" asp-action="Index">
+                        <a class="btn btn-outline-danger btn-sm ms-4 fw-bold" asp-controller="Admin" asp-action="@(User.IsInRole(AppRoles.Admin) ? "Index" : "Orders")">
                             <i class="bi bi-shield-lock"></i> Адмін-панель
                         </a>
                     }

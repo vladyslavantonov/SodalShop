@@ -88,6 +88,9 @@
     }
 
     <div class="mt-3">
-        <a asp-action="Index" class="btn btn-secondary">← Назад до товарів</a>
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            <a asp-action="Index" class="btn btn-secondary">← Назад до товарів</a>
+        }
     </div>
 </div>

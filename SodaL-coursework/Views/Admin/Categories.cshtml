@@ -1,4 +1,5 @@
-﻿@model IEnumerable<SodaL_coursework.Models.Category>
+@model SodaL_coursework.ViewModels.CategoryInput
+@{ var categories = ViewBag.CategoryList as List<Category> ?? new(); }
 
 <div class="container mt-4">
     <h2>Управління категоріями</h2>
@@ -6,11 +7,14 @@
     <div class="card p-3 mb-4 shadow-sm">
         <h5>Додати нову категорію</h5>
         <form asp-action="AddCategory" method="post" class="row g-3">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
             <div class="col-md-5">
-                <input type="text" name="name" class="form-control" placeholder="Назва (напр. Ноутбуки)" required />
+                <input asp-for="Name" class="form-control" placeholder="Назва (напр. Ноутбуки)" required />
+                <span asp-validation-for="Name" class="text-danger"></span>
             </div>
             <div class="col-md-5">
-                <input type="text" name="iconUrl" class="form-control" placeholder="URL картинки (напр. https://imgur.com/...)" />
+                <input asp-for="IconUrl" class="form-control" placeholder="URL картинки (напр. https://imgur.com/...)" />
+                <span asp-validation-for="IconUrl" class="text-danger"></span>
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-success w-100">Додати</button>
@@ -28,7 +32,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach (var item in Model)
+            @foreach (var item in categories)
             {
                 <tr>
                     <td>@item.Id</td>
@@ -53,3 +57,6 @@
         <a asp-action="Index" class="btn btn-outline-secondary">← Повернутися до товарів</a>
     </div>
 </div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

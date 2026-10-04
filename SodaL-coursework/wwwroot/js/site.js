@@ -1,10 +1,13 @@
 ﻿function addToCart(productId) {
     fetch('/Cart/Add?id=' + productId, {
-        method: 'POST'
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
     })
-        .then(response => {
+        .then(async response => {
             if (response.ok) return response.json();
-            throw new Error('Помилка');
+            const message = response.headers.get('content-type')?.includes('text/plain')
+                ? await response.text() : 'Не вдалося додати товар. Оновіть сторінку та спробуйте знову.';
+            throw new Error(message);
         })
         .then(data => {
             // Оновлюємо ВСІ бейджі на сторінці (і в хедері, і в плаваючій кнопці)
@@ -23,7 +26,7 @@
                 toast.show();
             }
         })
-        .catch(error => console.error('Error:', error));
+        .catch(error => alert(error.message));
 }
 
 // При завантаженні сторінки теж оновлюємо всі бейджі

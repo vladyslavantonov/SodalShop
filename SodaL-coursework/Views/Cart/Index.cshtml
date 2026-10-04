@@ -1,4 +1,4 @@
-﻿@model List<SodaL_coursework.Models.CartItem>
+@model List<SodaL_coursework.Models.CartItem>
 
 @{
     ViewData["Title"] = "Мій кошик";
@@ -7,6 +7,7 @@
 
 <div class="container py-4">
     <h2 class="mb-4 fw-bold">Кошик</h2>
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 
     @if (Model.Count == 0)
     {
@@ -50,7 +51,7 @@
                                             <td>
                                                 <form asp-action="UpdateQuantity" method="post" class="d-flex align-items-center">
                                                     <input type="hidden" name="id" value="@item.ProductId" />
-                                                    <input type="number" name="quantity" value="@item.Quantity" min="1" max="100"
+                                                    <input type="number" name="quantity" value="@item.Quantity" min="1" max="@CartSession.MaximumQuantity"
                                                    class="form-control form-control-sm text-center" style="width: 70px;"
                                                    onchange="this.form.submit()">
                                                 </form>
@@ -59,9 +60,7 @@
                                                 @item.Total.ToString("N2") ₴
                                             </td>
                                             <td class="text-center">
-                                                <a asp-action="Remove" asp-route-id="@item.ProductId" class="text-danger fs-5" title="Видалити">
-                                                    <i class="bi bi-trash"></i>
-                                                </a>
+                                                <form asp-action="Remove" asp-route-id="@item.ProductId" method="post"><button type="submit" class="btn btn-link text-danger fs-5" title="Видалити"><i class="bi bi-trash"></i></button></form>
                                             </td>
                                         </tr>
                                     }

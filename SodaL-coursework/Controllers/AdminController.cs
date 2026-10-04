@@ -1,173 +1,157 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering; // Потрібно для випадаючих списків
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SodaL_coursework.Data;
 using SodaL_coursework.Models;
+using SodaL_coursework.Security;
+using SodaL_coursework.ViewModels;
 
-namespace SodaL_coursework.Controllers
+namespace SodaL_coursework.Controllers;
+
+[Authorize]
+public class AdminController : Controller
 {
-    [Authorize]
-    public class AdminController : Controller
+    private readonly ApplicationDbContext _context;
+    public AdminController(ApplicationDbContext context) => _context = context;
+
+    [HttpGet, Authorize(Roles = AppRoles.Admin)]
+    public IActionResult Index() => View(_context.Products.Include(p => p.Category).ToList());
+
+    [HttpGet, Authorize(Roles = AppRoles.Admin)]
+    public IActionResult Create()
     {
-        private readonly ApplicationDbContext _context;
+        LoadCategories();
+        return View(new ProductInput());
+    }
 
-        public AdminController(ApplicationDbContext context)
+    [HttpPost, Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> Create(ProductInput input)
+    {
+        await ValidateCategoryAsync(input.CategoryId);
+        if (!ModelState.IsValid)
         {
-            _context = context;
+            LoadCategories(input.CategoryId);
+            return View(input);
         }
-        public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
+        var product = new Product();
+        ApplyInput(product, input);
+        _context.Products.Add(product);
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet, Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var product = await _context.Products.FindAsync(id);
+        if (product == null) return NotFound();
+        LoadCategories(product.CategoryId);
+        return View(new ProductInput
         {
-            base.OnActionExecuting(context);
+            Name = product.Name, Description = product.Description, Price = product.Price,
+            ImageUrl = product.ImageUrl, DiscountPercent = product.DiscountPercent, CategoryId = product.CategoryId
+        });
+    }
 
-            // ПЕРЕВІРКА: Якщо пошта НЕ admin@sodal.com -> викидаємо на головну
-            if (User.Identity?.Name != "admin@sodal.com")
-            {
-                context.Result = new RedirectToActionResult("Index", "Home", null);
-            }
-        }
-        // --- ТОВАРИ ---
-
-        // 1. Список товарів
-        public IActionResult Index()
+    [HttpPost, Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> Edit([FromRoute] int id, ProductInput input)
+    {
+        if (id <= 0) return BadRequest();
+        var product = await _context.Products.FindAsync(id);
+        if (product == null) return NotFound();
+        await ValidateCategoryAsync(input.CategoryId);
+        if (!ModelState.IsValid)
         {
-            // Підвантажуємо категорію, щоб показувати її назву в таблиці
-            var products = _context.Products.Include(p => p.Category).ToList();
-            return View(products);
+            LoadCategories(input.CategoryId);
+            return View(input);
         }
-
-        // 2. Форма додавання товару
-        public IActionResult Create()
+        // Update only editable fields on the existing entity, preserving availability.
+        ApplyInput(product, input);
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException)
         {
-            // Передаємо список категорій у View для випадаючого списку
-            ViewBag.Categories = new SelectList(_context.Categories, "Id", "Name");
-            return View();
+            if (!await _context.Products.AnyAsync(p => p.Id == id)) return NotFound();
+            throw;
         }
+        return RedirectToAction(nameof(Index));
+    }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(Product product)
+    [HttpPost, Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        if (!ModelState.IsValid || id <= 0) return BadRequest();
+        var product = await _context.Products.FindAsync(id);
+        if (product == null) return NotFound();
+        _context.Products.Remove(product);
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet, Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> Categories()
+    {
+        await LoadCategoryListAsync();
+        return View(new CategoryInput());
+    }
+
+    [HttpPost, Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> AddCategory(CategoryInput input)
+    {
+        var name = input.Name?.Trim() ?? string.Empty;
+        if (await _context.Categories.AnyAsync(c => c.Name.Trim().ToUpper() == name.ToUpper()))
+            ModelState.AddModelError(nameof(input.Name), "Категорія з такою назвою вже існує.");
+        if (!ModelState.IsValid)
         {
-            // Валідація моделі може лаятися на навігаційну властивість Category, тому приберемо її з перевірки
-            ModelState.Remove("Category");
-
-            if (ModelState.IsValid)
-            {
-                _context.Products.Add(product);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-
-            // Якщо помилка - знову завантажуємо список категорій
-            ViewBag.Categories = new SelectList(_context.Categories, "Id", "Name");
-            return View(product);
+            await LoadCategoryListAsync();
+            return View(nameof(Categories), input);
         }
+        _context.Categories.Add(new Category { Name = name, IconUrl = input.IconUrl?.Trim() });
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Categories));
+    }
 
-        // GET: Редагування
-        public async Task<IActionResult> Edit(int id)
-        {
-            var product = await _context.Products.FindAsync(id);
-            if (product == null) return NotFound();
+    [HttpPost, Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> DeleteCategory(int id)
+    {
+        if (!ModelState.IsValid || id <= 0) return BadRequest();
+        var category = await _context.Categories.FindAsync(id);
+        if (category == null) return NotFound();
+        _context.Categories.Remove(category);
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Categories));
+    }
 
-            ViewBag.Categories = new SelectList(_context.Categories, "Id", "Name", product.CategoryId);
-            return View(product);
-        }
+    [HttpGet, Authorize(Roles = AppRoles.OrderStaff)]
+    public IActionResult Orders() => View(_context.Orders.Include(o => o.Items)
+        .ThenInclude(i => i.Product).OrderByDescending(o => o.CreatedAt).ToList());
 
-        // POST: Збереження змін
-        [HttpPost]
-        public async Task<IActionResult> Edit(int id, Product product)
-        {
-            if (id != product.Id) return NotFound();
+    [HttpPost, Authorize(Roles = AppRoles.OrderStaff)]
+    public async Task<IActionResult> CompleteOrder(int id)
+    {
+        if (!ModelState.IsValid || id <= 0) return BadRequest();
+        var order = await _context.Orders.FindAsync(id);
+        if (order == null) return NotFound();
+        order.Status = "Completed";
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Orders));
+    }
 
-            // Прибираємо валідацію категорії, бо вона може підтягуватись як null
-            ModelState.Remove("Category");
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(product);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!_context.Products.Any(e => e.Id == product.Id)) return NotFound();
-                    else throw;
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            ViewBag.Categories = new SelectList(_context.Categories, "Id", "Name", product.CategoryId);
-            return View(product);
-        }
-
-        // 3. Видалення товару
-        [HttpPost]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var product = await _context.Products.FindAsync(id);
-            if (product != null)
-            {
-                _context.Products.Remove(product);
-                await _context.SaveChangesAsync();
-            }
-            return RedirectToAction(nameof(Index));
-        }
-
-        // --- КАТЕГОРІЇ ---
-
-        // 4. Сторінка управління категоріями
-        public IActionResult Categories()
-        {
-            var categories = _context.Categories.ToList();
-            return View(categories);
-        }
-
-        // 5. Додавання категорії
-        [HttpPost]
-        public async Task<IActionResult> AddCategory(string name, string iconUrl)
-        {
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                _context.Categories.Add(new Category { Name = name, IconUrl = iconUrl });
-                await _context.SaveChangesAsync();
-            }
-            return RedirectToAction(nameof(Categories));
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> CompleteOrder(int id)
-        {
-            var order = await _context.Orders.FindAsync(id);
-            if (order != null)
-            {
-                order.Status = "Completed"; // Змінюємо статус
-                await _context.SaveChangesAsync();
-            }
-            return RedirectToAction(nameof(Orders)); // Оновлюємо сторінку
-        }
-
-        // 6. Видалення категорії
-        [HttpPost]
-        public async Task<IActionResult> DeleteCategory(int id)
-        {
-            var category = await _context.Categories.FindAsync(id);
-            if (category != null)
-            {
-                _context.Categories.Remove(category);
-                await _context.SaveChangesAsync();
-            }
-            return RedirectToAction(nameof(Categories));
-        }
-
-        // --- ЗАМОВЛЕННЯ ---
-
-        public IActionResult Orders()
-        {
-            var orders = _context.Orders
-                .Include(o => o.Items)
-                .ThenInclude(i => i.Product)
-                .OrderByDescending(o => o.CreatedAt)
-                .ToList();
-            return View(orders);
-        }
+    private void LoadCategories(int? selected = null) =>
+        ViewBag.Categories = new SelectList(_context.Categories, "Id", "Name", selected);
+    private async Task LoadCategoryListAsync() => ViewBag.CategoryList = await _context.Categories.ToListAsync();
+    private async Task ValidateCategoryAsync(int id)
+    {
+        if (!await _context.Categories.AnyAsync(c => c.Id == id))
+            ModelState.AddModelError(nameof(ProductInput.CategoryId), "Оберіть існуючу категорію.");
+    }
+    private static void ApplyInput(Product product, ProductInput input)
+    {
+        product.Name = input.Name.Trim();
+        product.Description = input.Description.Trim();
+        product.Price = input.Price;
+        product.DiscountPercent = input.DiscountPercent;
+        product.ImageUrl = input.ImageUrl?.Trim();
+        product.CategoryId = input.CategoryId;
     }
 }

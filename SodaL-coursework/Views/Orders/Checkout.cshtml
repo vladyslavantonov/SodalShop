@@ -1,8 +1,8 @@
-﻿@model SodaL_coursework.Models.Order
+@model SodaL_coursework.ViewModels.CheckoutInput
 
 @{
     ViewData["Title"] = "Оформлення замовлення";
-    var cartItems = ViewBag.CartItems as List<SodaL_coursework.Models.CartItem>;
+    var cartItems = ViewBag.CartItems as List<SodaL_coursework.Models.CartItem> ?? new();
     decimal total = ViewBag.Total;
 }
 
@@ -10,6 +10,7 @@
     <h2 class="mb-4 text-center fw-bold text-uppercase tracking-wider">Оформлення замовлення</h2>
 
     <form asp-action="Checkout" method="post" id="checkoutForm">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
         <div class="row g-5">
 
             <div class="col-md-7">
@@ -26,7 +27,7 @@
                         <label class="form-label fw-bold">Телефон</label>
                         <input asp-for="PhoneNumber" class="form-control form-control-lg" placeholder="+380..." />
                         <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
-                        <div class="form-text text-muted">Формат: +380XXXXXXXXX або 0XXXXXXXXX</div>
+                        <div class="form-text text-muted">Можна вказати міжнародний код, пробіли та дужки.</div>
                     </div>
 
                     <div class="mb-3">
@@ -112,6 +113,22 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
+        $(function () {
+            const form = $('#checkoutForm');
+            const validator = form.data('validator');
+            const serverErrors = {};
+
+            // Register server-rendered field errors so unobtrusive validation can clear them.
+            form.find('.field-validation-error[data-valmsg-for]').each(function () {
+                serverErrors[$(this).attr('data-valmsg-for')] = $(this).text();
+            });
+            validator.showErrors(serverErrors);
+
+            form.on('input change', '[data-val="true"]', function () {
+                validator.element(this);
+            });
+        });
+
         // 1. Форматування номера карти
         const cardInput = document.getElementById('fakeCardNumber');
         cardInput.addEventListener('input', function (e) {
@@ -124,8 +141,9 @@
         // 2. Валідація
         document.getElementById('checkoutForm').addEventListener('submit', function (event) {
 
-            // Стандартна валідація (Order.cs)
+            // Стандартна валідація полів CheckoutInput.
             if (!$(this).valid()) {
+                event.preventDefault();
                 return;
             }
 
@@ -152,11 +170,6 @@
             // Перевірка Власника карти
             if (owner.trim().length < 3) {
                 errors.push("Введіть повне ім'я власника карти!");
-            }
-
-            // ТУТ ЗМІНИ: Дозволяємо цифри, але блокуємо небезпечні символи
-            if (/[<>{}$]/.test(owner)) {
-                errors.push("Ім'я власника містить заборонені символи (< > { } $)");
             }
 
             if (errors.length > 0) {

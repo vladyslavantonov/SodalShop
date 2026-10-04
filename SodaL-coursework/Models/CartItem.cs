@@ -8,6 +8,7 @@ namespace SodaL_coursework.Models
         public decimal Price { get; set; }
         public int Quantity { get; set; }
 
-        public decimal Total => Price * Quantity; // Загальна сума за цей товар
+        public bool IsPurchasable { get; set; } = true;
+        public decimal Total => Quantity > 0 ? Services.Money.LineTotal(Price, Quantity) : 0m;
     }
 }

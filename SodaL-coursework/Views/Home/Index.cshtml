@@ -1,5 +1,6 @@
 ﻿@model IEnumerable<SodaL_coursework.Models.Product>
 
+@inject SodaL_coursework.Services.ProductPricingService Pricing
 @{
     ViewData["Title"] = "Головна";
     var categories = ViewBag.Categories as List<SodaL_coursework.Models.Category>;
@@ -74,11 +75,11 @@
                             @if (item.DiscountPercent > 0)
                             {
                                 <span class="text-muted text-decoration-line-through me-2 small">@item.Price ₴</span>
-                                <span class="fs-5 fw-bold text-danger">@item.FinalPrice.ToString("0.##") ₴</span>
+                                <span class="fs-5 fw-bold text-danger">@Pricing.GetUnitPrice(item).ToString("N2") ₴</span>
                             }
                             else
                             {
-                                <span class="fs-5 fw-bold text-dark">@item.Price ₴</span>
+                                <span class="fs-5 fw-bold text-dark">@Pricing.GetUnitPrice(item).ToString("N2") ₴</span>
                             }
                         </div>
 

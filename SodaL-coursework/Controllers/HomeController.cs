@@ -19,7 +19,7 @@ namespace SodaL_coursework.Controllers
         {
             ViewBag.Categories = _context.Categories.ToList();
 
-            var productsQuery = _context.Products.AsQueryable();
+            var productsQuery = _context.Products.Where(p => !p.IsArchived);
 
             // 1. Фільтр: Акції (якщо натиснули кнопку на банері)
             if (showSales)

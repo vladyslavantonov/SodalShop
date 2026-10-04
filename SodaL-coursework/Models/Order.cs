@@ -18,9 +18,12 @@ namespace SodaL_coursework.Models
         public string Address { get; set; } = string.Empty;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public string Status { get; set; } = "New";
+        public string Status { get; set; } = OrderStatus.New;
         public decimal TotalAmount { get; set; }
         public string? UserId { get; set; }
+        public Microsoft.AspNetCore.Identity.IdentityUser? User { get; set; }
+        public string? LegacyUserReference { get; set; }
+        public string? CheckoutToken { get; set; }
 
         public List<OrderItem> Items { get; set; } = new List<OrderItem>();
     }

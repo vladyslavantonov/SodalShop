@@ -2,6 +2,10 @@
 
 <div class="container mt-4">
     <h2 class="mb-4">Управління замовленнями</h2>
+    @if (TempData["OrderError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
 
     @if (!Model.Any())
     {
@@ -27,7 +31,7 @@
                         @foreach (var item in Model)
                         {
                             // Якщо виконано - сірий колір
-                            var isCompleted = item.Status == "Completed";
+                            var isCompleted = item.Status == OrderStatus.Completed;
                             var rowClass = isCompleted ? "table-secondary text-muted" : "";
 
                             <tr class="@rowClass">
@@ -38,16 +42,9 @@
                                     <small>@item.Address</small>
                                 </td>
                                 <td>@item.PhoneNumber</td>
-                                <td class="fw-bold">@item.TotalAmount.ToString("N0") ₴</td>
+                                <td class="fw-bold">@item.TotalAmount.ToString("N2") ₴</td>
                                 <td>
-                                    @if (isCompleted)
-                                    {
-                                        <span class="badge bg-secondary">Виконано</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-success">Нове 🔥</span>
-                                    }
+                                    <span class="badge @(isCompleted ? "bg-secondary" : "bg-success")">@OrderStatus.DisplayName(item.Status)</span>
                                 </td>
                                 <td>
                                     <div class="d-flex gap-2">
@@ -55,12 +52,16 @@
                                             <i class="bi bi-eye"></i>
                                         </button>
 
-                                        @if (!isCompleted)
+                                        @if (OrderStatus.All.Any(status => OrderStatus.CanTransition(item.Status, status)))
                                         {
-                                            <form asp-action="CompleteOrder" asp-route-id="@item.Id" method="post">
-                                                <button type="submit" class="btn btn-sm btn-primary" title="Позначити як виконане">
-                                                    <i class="bi bi-check-lg"></i> Обробити
-                                                </button>
+                                            <form asp-action="ChangeOrderStatus" asp-route-id="@item.Id" method="post" class="d-flex gap-1">
+                                                <select name="status" class="form-select form-select-sm" aria-label="Новий статус">
+                                                    @foreach (var status in OrderStatus.All.Where(status => OrderStatus.CanTransition(item.Status, status)))
+                                                    {
+                                                        <option value="@status">@OrderStatus.DisplayName(status)</option>
+                                                    }
+                                                </select>
+                                                <button type="submit" class="btn btn-sm btn-primary">Змінити</button>
                                             </form>
                                         }
                                     </div>
@@ -73,8 +74,8 @@
                                         @foreach (var line in item.Items)
                                         {
                                             <li>
-                                                @line.Product?.Name (x @line.Quantity) —
-                                                @(line.PriceAtTimeOfOrder * line.Quantity) ₴
+                                                @line.ProductNameSnapshot (x @line.Quantity) —
+                                                @line.LineTotal.ToString("N2") ₴
                                             </li>
                                         }
                                     </ul>

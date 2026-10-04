@@ -47,6 +47,11 @@
                                             <td>
                                                 <h5 class="mb-1 text-truncate" style="max-width: 250px;">@item.ProductName</h5>
                                                 <small class="text-muted">Код: @item.ProductId</small>
+                                                <div class="text-muted small">@item.Price.ToString("N2") ₴ за одиницю</div>
+                                                @if (!item.IsPurchasable)
+                                                {
+                                                    <div class="text-danger small">Товар недоступний. Видаліть його перед оформленням.</div>
+                                                }
                                             </td>
                                             <td>
                                                 <form asp-action="UpdateQuantity" method="post" class="d-flex align-items-center">

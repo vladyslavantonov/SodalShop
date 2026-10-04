@@ -37,6 +37,10 @@
                     </td>
                     <td>
                         <span class="fw-bold">@item.Name</span>
+                        @if (item.IsArchived)
+                        {
+                            <span class="badge bg-secondary ms-2">Архівний</span>
+                        }
                         <br />
                         <small class="text-muted">@(item.Category?.Name ?? "Без категорії")</small>
                     </td>
@@ -45,9 +49,18 @@
                         <div class="d-flex gap-2 justify-content-center">
                             <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm" title="Редагувати">Edit</a>
 
-                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Видалити цей товар?');">
-                                <button type="submit" class="btn btn-danger btn-sm" title="Видалити">Видалити</button>
-                            </form>
+                            @if (item.IsArchived)
+                            {
+                                <form asp-action="Restore" asp-route-id="@item.Id" method="post">
+                                    <button type="submit" class="btn btn-success btn-sm">Відновити</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Архівувати цей товар?');">
+                                    <button type="submit" class="btn btn-danger btn-sm">Архівувати</button>
+                                </form>
+                            }
                         </div>
                     </td>
                 </tr>

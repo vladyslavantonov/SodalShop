@@ -10,6 +10,7 @@
     <h2 class="mb-4 text-center fw-bold text-uppercase tracking-wider">Оформлення замовлення</h2>
 
     <form asp-action="Checkout" method="post" id="checkoutForm">
+        <input asp-for="CheckoutToken" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
         <div class="row g-5">
 
@@ -44,7 +45,7 @@
                         <li class="list-group-item d-flex justify-content-between lh-sm">
                             <div>
                                 <h6 class="my-0">@item.ProductName</h6>
-                                <small class="text-muted">Кількість: @item.Quantity</small>
+                                <small class="text-muted">Кількість: @item.Quantity × @item.Price.ToString("N2") ₴</small>
                             </div>
                             <span class="text-muted">@item.Total.ToString("N2") ₴</span>
                         </li>

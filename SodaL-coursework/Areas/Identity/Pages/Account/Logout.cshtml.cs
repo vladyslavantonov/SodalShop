@@ -23,6 +23,8 @@ public class LogoutModel : PageModel
         SetReturnUrl(returnUrl);
         await _signIn.SignOutAsync();
         HttpContext.Session.Remove(CartSession.Key);
+        HttpContext.Session.Remove(CartSession.RevisionKey);
+        HttpContext.Session.Remove(CheckoutSession.Key);
         return LocalRedirect(ReturnUrl);
     }
 

@@ -1,0 +1,55 @@
+﻿@model IEnumerable<SodaL_coursework.Models.Category>
+
+<div class="container mt-4">
+    <h2>Управління категоріями</h2>
+
+    <div class="card p-3 mb-4 shadow-sm">
+        <h5>Додати нову категорію</h5>
+        <form asp-action="AddCategory" method="post" class="row g-3">
+            <div class="col-md-5">
+                <input type="text" name="name" class="form-control" placeholder="Назва (напр. Ноутбуки)" required />
+            </div>
+            <div class="col-md-5">
+                <input type="text" name="iconUrl" class="form-control" placeholder="URL картинки (напр. https://imgur.com/...)" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-success w-100">Додати</button>
+            </div>
+        </form>
+    </div>
+
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>Іконка</th>
+                <th>Назва</th>
+                <th>Дії</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Id</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(item.IconUrl))
+                        {
+                            <img src="@item.IconUrl" style="width: 40px; height: 40px; object-fit: contain;" />
+                        }
+                    </td>
+                    <td>@item.Name</td>
+                    <td>
+                        <form asp-action="DeleteCategory" asp-route-id="@item.Id" method="post">
+                            <button class="btn btn-sm btn-danger">Видалити</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="mt-3">
+        <a asp-action="Index" class="btn btn-outline-secondary">← Повернутися до товарів</a>
+    </div>
+</div>

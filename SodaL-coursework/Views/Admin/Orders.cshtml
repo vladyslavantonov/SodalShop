@@ -1,0 +1,93 @@
+﻿@model IEnumerable<SodaL_coursework.Models.Order>
+
+<div class="container mt-4">
+    <h2 class="mb-4">Управління замовленнями</h2>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">Поки що замовлень немає.</div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Дата</th>
+                            <th>Клієнт</th>
+                            <th>Телефон</th>
+                            <th>Сума</th>
+                            <th>Статус</th>
+                            <th>Дії</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            // Якщо виконано - сірий колір
+                            var isCompleted = item.Status == "Completed";
+                            var rowClass = isCompleted ? "table-secondary text-muted" : "";
+
+                            <tr class="@rowClass">
+                                <td>@item.Id</td>
+                                <td>@item.CreatedAt.ToString("dd.MM HH:mm")</td>
+                                <td>
+                                    <strong>@item.CustomerName</strong><br />
+                                    <small>@item.Address</small>
+                                </td>
+                                <td>@item.PhoneNumber</td>
+                                <td class="fw-bold">@item.TotalAmount.ToString("N0") ₴</td>
+                                <td>
+                                    @if (isCompleted)
+                                    {
+                                        <span class="badge bg-secondary">Виконано</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Нове 🔥</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#order-@item.Id">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+
+                                        @if (!isCompleted)
+                                        {
+                                            <form asp-action="CompleteOrder" asp-route-id="@item.Id" method="post">
+                                                <button type="submit" class="btn btn-sm btn-primary" title="Позначити як виконане">
+                                                    <i class="bi bi-check-lg"></i> Обробити
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="collapse" id="order-@item.Id">
+                                <td colspan="7" class="bg-white border-bottom p-3">
+                                    <strong>Товари:</strong>
+                                    <ul class="mb-0 mt-2">
+                                        @foreach (var line in item.Items)
+                                        {
+                                            <li>
+                                                @line.Product?.Name (x @line.Quantity) —
+                                                @(line.PriceAtTimeOfOrder * line.Quantity) ₴
+                                            </li>
+                                        }
+                                    </ul>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <div class="mt-3">
+        <a asp-action="Index" class="btn btn-secondary">← Назад до товарів</a>
+    </div>
+</div>

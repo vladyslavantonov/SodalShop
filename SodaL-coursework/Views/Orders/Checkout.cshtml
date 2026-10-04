@@ -1,0 +1,168 @@
+﻿@model SodaL_coursework.Models.Order
+
+@{
+    ViewData["Title"] = "Оформлення замовлення";
+    var cartItems = ViewBag.CartItems as List<SodaL_coursework.Models.CartItem>;
+    decimal total = ViewBag.Total;
+}
+
+<div class="container py-5">
+    <h2 class="mb-4 text-center fw-bold text-uppercase tracking-wider">Оформлення замовлення</h2>
+
+    <form asp-action="Checkout" method="post" id="checkoutForm">
+        <div class="row g-5">
+
+            <div class="col-md-7">
+                <h4 class="mb-3">Контактні дані</h4>
+                <div class="card shadow-sm border-0 p-4">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Прізвище та Ім'я</label>
+                        <input asp-for="CustomerName" class="form-control form-control-lg" placeholder="Іван Іванов" />
+                        <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Телефон</label>
+                        <input asp-for="PhoneNumber" class="form-control form-control-lg" placeholder="+380..." />
+                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        <div class="form-text text-muted">Формат: +380XXXXXXXXX або 0XXXXXXXXX</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Адреса доставки</label>
+                        <textarea asp-for="Address" class="form-control" rows="3" placeholder="Місто, вулиця, будинок, відділення НП..."></textarea>
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <h4 class="mb-3 mt-4">Ваше замовлення</h4>
+                <ul class="list-group mb-3 shadow-sm">
+                    @foreach (var item in cartItems)
+                    {
+                        <li class="list-group-item d-flex justify-content-between lh-sm">
+                            <div>
+                                <h6 class="my-0">@item.ProductName</h6>
+                                <small class="text-muted">Кількість: @item.Quantity</small>
+                            </div>
+                            <span class="text-muted">@item.Total.ToString("N2") ₴</span>
+                        </li>
+                    }
+                    <li class="list-group-item d-flex justify-content-between bg-light fw-bold">
+                        <span>Разом (UAH)</span>
+                        <strong>@total.ToString("N2") ₴</strong>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="col-md-5">
+                <h4 class="mb-3">Оплата</h4>
+                <div class="card shadow border-0 bg-dark text-white rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="mb-0">Банківська картка</h5>
+                            <i class="bi bi-credit-card-2-front fs-3"></i>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small text-uppercase text-muted">Номер карти</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-secondary border-0 text-white"><i class="bi bi-credit-card"></i></span>
+                                <input type="text" class="form-control bg-secondary border-0 text-white" placeholder="0000 0000 0000 0000" maxlength="19" id="fakeCardNumber" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="mb-3">
+                                    <label class="form-label small text-uppercase text-muted">Термін</label>
+                                    <input type="text" class="form-control bg-secondary border-0 text-white" placeholder="MM/YY" maxlength="5" id="fakeExpiry" required>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="mb-3">
+                                    <label class="form-label small text-uppercase text-muted">CVV</label>
+                                    <input type="password" class="form-control bg-secondary border-0 text-white" placeholder="123" maxlength="3" id="fakeCvv" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 mt-3">
+                            <label class="form-label small text-uppercase text-muted">Власник карти</label>
+                            <input type="text" class="form-control bg-secondary border-0 text-white" placeholder="IVAN IVANOV" id="fakeOwner" required>
+                        </div>
+
+                        <hr class="border-secondary mb-4">
+
+                        <button class="btn btn-primary w-100 btn-lg fw-bold shadow-lg" type="submit">
+                            Оплатити @total.ToString("N2") ₴
+                        </button>
+
+                        <div class="text-center mt-3">
+                            <small class="text-muted"><i class="bi bi-lock-fill"></i> Платежі захищені (Тестовий режим)</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // 1. Форматування номера карти
+        const cardInput = document.getElementById('fakeCardNumber');
+        cardInput.addEventListener('input', function (e) {
+            let value = e.target.value.replace(/\D/g, '');
+            value = value.substring(0, 16);
+            let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+            e.target.value = formattedValue;
+        });
+
+        // 2. Валідація
+        document.getElementById('checkoutForm').addEventListener('submit', function (event) {
+
+            // Стандартна валідація (Order.cs)
+            if (!$(this).valid()) {
+                return;
+            }
+
+            // Валідація "Фейкової карти" (JS)
+            let cardNumber = document.getElementById('fakeCardNumber').value.replace(/\s/g, '');
+            let expiry = document.getElementById('fakeExpiry').value;
+            let cvv = document.getElementById('fakeCvv').value;
+            let owner = document.getElementById('fakeOwner').value;
+
+            let errors = [];
+
+            if (cardNumber.length !== 16) {
+                errors.push("Номер карти має містити 16 цифр!");
+            }
+
+            if (cvv.length !== 3 || isNaN(cvv)) {
+                errors.push("CVV код має містити 3 цифри!");
+            }
+
+            if (!expiry.includes('/') || expiry.length < 4) {
+                errors.push("Невірний формат терміну дії (MM/YY)!");
+            }
+
+            // Перевірка Власника карти
+            if (owner.trim().length < 3) {
+                errors.push("Введіть повне ім'я власника карти!");
+            }
+
+            // ТУТ ЗМІНИ: Дозволяємо цифри, але блокуємо небезпечні символи
+            if (/[<>{}$]/.test(owner)) {
+                errors.push("Ім'я власника містить заборонені символи (< > { } $)");
+            }
+
+            if (errors.length > 0) {
+                event.preventDefault();
+                alert("Помилка оплати:\n" + errors.join("\n"));
+            }
+        });
+    </script>
+}

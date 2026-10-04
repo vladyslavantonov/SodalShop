@@ -1,0 +1,57 @@
+﻿@model IEnumerable<SodaL_coursework.Models.Product>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Адмін-панель: Товари</h2>
+    </div>
+
+    <div class="mb-4 d-flex gap-2">
+        <a asp-action="Create" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Додати товар
+        </a>
+
+        <a asp-action="Categories" class="btn btn-warning text-dark fw-bold">
+            <i class="bi bi-tags-fill"></i> Категорії
+        </a>
+
+        <a asp-action="Orders" class="btn btn-primary">
+            <i class="bi bi-list-check"></i> Переглянути замовлення
+        </a>
+    </div>
+
+    <table class="table table-bordered table-hover align-middle shadow-sm bg-white">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 100px;">Картинка</th>
+                <th>Назва</th>
+                <th>Ціна</th>
+                <th style="width: 150px;">Дії</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td class="text-center">
+                        <img src="@item.ImageUrl" style="height: 50px; object-fit: contain;" />
+                    </td>
+                    <td>
+                        <span class="fw-bold">@item.Name</span>
+                        <br />
+                        <small class="text-muted">@(item.Category?.Name ?? "Без категорії")</small>
+                    </td>
+                    <td>@item.Price ₴</td>
+                    <td>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm" title="Редагувати">Edit</a>
+
+                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Видалити цей товар?');">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Видалити">Видалити</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

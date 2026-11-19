@@ -1,0 +1,13 @@
+@model SodaL_coursework.ViewModels.BrandInput
+<div class="container mt-4" style="max-width: 600px;">
+    <h2>Редагувати бренд</h2>
+    <form asp-action="EditBrand" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="card p-3">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <label asp-for="Name">Назва</label>
+        <input asp-for="Name" class="form-control mb-2" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <button class="btn btn-primary">Зберегти</button>
+        <a asp-action="Brands">До брендів</a>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

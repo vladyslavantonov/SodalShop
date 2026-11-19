@@ -6,6 +6,10 @@ namespace SodaL_coursework.Models
     public class Product
     {
         public int Id { get; set; }
+        public int? BrandId { get; set; }
+        public Brand? Brand { get; set; }
+        public string? SKU { get; set; }
+        public List<ProductAttributeValue> AttributeValues { get; set; } = [];
         [Required]
         public string Name { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;

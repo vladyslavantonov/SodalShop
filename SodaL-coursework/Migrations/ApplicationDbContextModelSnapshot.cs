@@ -222,6 +222,89 @@ namespace SodaL_coursework.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("SodaL_coursework.Models.AttributeDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DataType")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsComparable")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFilterable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("lower(btrim(\"Name\"))", true);
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("AttributeDefinitions", t =>
+                        {
+                            t.HasCheckConstraint("CK_AttributeDefinitions_DataType", "\"DataType\" IN (0, 1, 2)");
+
+                            t.HasCheckConstraint("CK_AttributeDefinitions_Name", "\"Name\" = btrim(\"Name\") AND length(\"Name\") > 0");
+
+                            t.HasCheckConstraint("CK_AttributeDefinitions_SortOrder", "\"SortOrder\" >= 0");
+
+                            t.HasCheckConstraint("CK_AttributeDefinitions_Unit", "\"Unit\" IS NULL OR (\"Unit\" = btrim(\"Unit\") AND length(\"Unit\") > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("SodaL_coursework.Models.Brand", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("lower(btrim(\"Name\"))", true);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Brands", t =>
+                        {
+                            t.HasCheckConstraint("CK_Brands_Name", "\"Name\" = btrim(\"Name\") AND length(\"Name\") > 0");
+                        });
+                });
+
             modelBuilder.Entity("SodaL_coursework.Models.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -348,6 +431,9 @@ namespace SodaL_coursework.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("CategoryId")
                         .HasColumnType("integer");
 
@@ -371,19 +457,72 @@ namespace SodaL_coursework.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("NormalizedSKU")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("lower(btrim(\"SKU\"))", true);
+
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<string>("SKU")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("BrandId");
+
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("NormalizedSKU")
+                        .IsUnique();
 
                     b.ToTable("Products", t =>
                         {
                             t.HasCheckConstraint("CK_Products_Discount", "\"DiscountPercent\" BETWEEN 0 AND 100");
 
                             t.HasCheckConstraint("CK_Products_Price", "\"Price\" >= 0");
+
+                            t.HasCheckConstraint("CK_Products_SKU", "\"SKU\" IS NULL OR (\"SKU\" = btrim(\"SKU\") AND length(\"SKU\") > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("SodaL_coursework.Models.ProductAttributeValue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttributeDefinitionId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("BooleanValue")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("NumberValue")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TextValue")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttributeDefinitionId");
+
+                    b.HasIndex("ProductId", "AttributeDefinitionId")
+                        .IsUnique();
+
+                    b.ToTable("ProductAttributeValues", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductAttributeValues_OneValue", "num_nonnulls(\"TextValue\", \"NumberValue\", \"BooleanValue\") = 1 AND (\"TextValue\" IS NULL OR length(btrim(\"TextValue\")) > 0)");
                         });
                 });
 
@@ -438,6 +577,17 @@ namespace SodaL_coursework.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SodaL_coursework.Models.AttributeDefinition", b =>
+                {
+                    b.HasOne("SodaL_coursework.Models.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("SodaL_coursework.Models.Order", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
@@ -469,13 +619,49 @@ namespace SodaL_coursework.Migrations
 
             modelBuilder.Entity("SodaL_coursework.Models.Product", b =>
                 {
+                    b.HasOne("SodaL_coursework.Models.Brand", "Brand")
+                        .WithMany("Products")
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SodaL_coursework.Models.Category", "Category")
                         .WithMany("Products")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Brand");
+
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("SodaL_coursework.Models.ProductAttributeValue", b =>
+                {
+                    b.HasOne("SodaL_coursework.Models.AttributeDefinition", "AttributeDefinition")
+                        .WithMany("Values")
+                        .HasForeignKey("AttributeDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SodaL_coursework.Models.Product", "Product")
+                        .WithMany("AttributeValues")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AttributeDefinition");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("SodaL_coursework.Models.AttributeDefinition", b =>
+                {
+                    b.Navigation("Values");
+                });
+
+            modelBuilder.Entity("SodaL_coursework.Models.Brand", b =>
+                {
+                    b.Navigation("Products");
                 });
 
             modelBuilder.Entity("SodaL_coursework.Models.Category", b =>
@@ -486,6 +672,11 @@ namespace SodaL_coursework.Migrations
             modelBuilder.Entity("SodaL_coursework.Models.Order", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("SodaL_coursework.Models.Product", b =>
+                {
+                    b.Navigation("AttributeValues");
                 });
 #pragma warning restore 612, 618
         }

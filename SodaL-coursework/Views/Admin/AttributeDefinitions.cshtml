@@ -1,0 +1,26 @@
+@model SodaL_coursework.ViewModels.AttributeDefinitionInput
+@{ var definitions = ViewBag.DefinitionList as List<SodaL_coursework.ViewModels.DefinitionListItem> ?? new(); }
+<div class="container mt-4">
+    <h2>Характеристики: @ViewBag.CategoryName</h2>
+    <form asp-action="AddAttributeDefinition" asp-route-categoryId="@ViewBag.CategoryId" method="post" class="card p-3 mb-4">
+        <partial name="_AttributeDefinitionFields" model="Model" />
+        <button class="btn btn-success">Додати характеристику</button>
+    </form>
+    <table class="table table-hover">
+        <thead><tr><th>Порядок</th><th>Назва</th><th>Тип / одиниця</th><th>Фільтр / порівняння</th><th>Значень</th><th>Дії</th></tr></thead>
+        <tbody>
+        @foreach (var definition in definitions)
+        {
+            <tr><td>@definition.SortOrder</td><td>@definition.Name</td><td>@definition.DataType / @definition.Unit</td>
+                <td>@(definition.IsFilterable ? "Так" : "Ні") / @(definition.IsComparable ? "Так" : "Ні")</td><td>@definition.ValueCount</td><td>
+                <a asp-action="EditAttributeDefinition" asp-route-id="@definition.Id" class="btn btn-sm btn-warning">Редагувати</a>
+                <form asp-action="DeleteAttributeDefinition" asp-route-id="@definition.Id" method="post" class="d-inline">
+                    <button class="btn btn-sm btn-danger">Видалити</button>
+                </form>
+            </td></tr>
+        }
+        </tbody>
+    </table>
+    <a asp-action="Categories" class="btn btn-outline-secondary">До категорій</a>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

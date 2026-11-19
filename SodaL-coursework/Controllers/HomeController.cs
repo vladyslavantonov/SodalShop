@@ -48,6 +48,17 @@ namespace SodaL_coursework.Controllers
             return View(productsQuery.ToList());
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Details(int id)
+        {
+            var product = await _context.Products.AsNoTracking()
+                .Include(p => p.Brand).Include(p => p.Category)
+                .Include(p => p.AttributeValues).ThenInclude(v => v.AttributeDefinition)
+                .SingleOrDefaultAsync(p => p.Id == id);
+            if (product == null || (product.IsArchived && !User.IsInRole(Security.AppRoles.Admin))) return NotFound();
+            return View(product);
+        }
+
         public IActionResult Privacy()
         {
             return View();

@@ -1,0 +1,11 @@
+@model SodaL_coursework.ViewModels.AttributeDefinitionInput
+<div class="container mt-4" style="max-width: 700px;">
+    <h2>Редагувати характеристику: @ViewBag.CategoryName</h2>
+    <p>Категорія незмінна. Тип використаної характеристики змінити не можна.</p>
+    <form asp-action="EditAttributeDefinition" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="card p-3">
+        <partial name="_AttributeDefinitionFields" model="Model" />
+        <button class="btn btn-primary">Зберегти</button>
+        <a asp-action="AttributeDefinitions" asp-route-categoryId="@ViewBag.CategoryId">До характеристик</a>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

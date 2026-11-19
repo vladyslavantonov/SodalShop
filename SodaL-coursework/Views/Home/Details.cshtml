@@ -1,0 +1,35 @@
+@model Product
+@inject SodaL_coursework.Services.ProductPricingService Pricing
+<div class="container mt-4">
+    <h1>@Model.Name</h1>
+    @if (Model.IsArchived) { <p class="badge bg-secondary">Архівний</p> }
+    <div class="row">
+        <div class="col-md-5"><img src="@Model.ImageUrl" alt="@Model.Name" class="img-fluid" style="max-height: 400px;" /></div>
+        <div class="col-md-7">
+            <p>Бренд: @(Model.Brand?.Name ?? "Не вказано")</p>
+            <p>SKU: @(Model.SKU ?? "Не вказано")</p>
+            <p>Категорія: @Model.Category?.Name</p>
+            <p>@Model.Description</p>
+            @if (Model.DiscountPercent > 0) { <del>@Model.Price.ToString("N2") ₴</del> }
+            <p class="fs-4 fw-bold">@Pricing.GetUnitPrice(Model).ToString("N2") ₴</p>
+            <p>@(Model.IsAvailable && !Model.IsArchived ? "Доступний" : "Недоступний")</p>
+            @if (Model.IsAvailable && !Model.IsArchived)
+            {
+                <button type="button" onclick="addToCart(@Model.Id)" class="btn btn-primary">В кошик</button>
+            }
+        </div>
+    </div>
+    <h2 class="mt-4">Технічні характеристики</h2>
+    @if (Model.AttributeValues.Count == 0) { <p>Характеристики ще не вказано.</p> }
+    else
+    {
+        <table class="table">
+        @foreach (var value in Model.AttributeValues.OrderBy(v => v.AttributeDefinition.SortOrder).ThenBy(v => v.AttributeDefinition.Name).ThenBy(v => v.AttributeDefinitionId))
+        {
+            <tr><th scope="row">@value.AttributeDefinition.Name</th>
+                <td>@(value.BooleanValue.HasValue ? (value.BooleanValue.Value ? "Так" : "Ні") : SodaL_coursework.Services.CatalogSpecifications.Format(value)) @value.AttributeDefinition.Unit</td></tr>
+        }
+        </table>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary">До каталогу</a>
+</div>

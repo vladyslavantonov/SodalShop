@@ -1,0 +1,21 @@
+@model SodaL_coursework.ViewModels.AttributeDefinitionInput
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<div class="mb-3">
+    <label asp-for="Name">Назва</label><input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="DataType">Тип значення</label>
+    <select asp-for="DataType" asp-items="Html.GetEnumSelectList<AttributeDataType>()" class="form-select"></select>
+    <span asp-validation-for="DataType" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Unit">Одиниця (наприклад GB, GHz, W)</label><input asp-for="Unit" class="form-control" />
+    <span asp-validation-for="Unit" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="SortOrder">Порядок (від 0)</label><input asp-for="SortOrder" min="0" class="form-control" />
+    <span asp-validation-for="SortOrder" class="text-danger"></span>
+</div>
+<div class="form-check"><input asp-for="IsFilterable" class="form-check-input" /><label asp-for="IsFilterable">Для майбутніх фільтрів</label></div>
+<div class="form-check mb-3"><input asp-for="IsComparable" class="form-check-input" /><label asp-for="IsComparable">Для майбутнього порівняння</label></div>

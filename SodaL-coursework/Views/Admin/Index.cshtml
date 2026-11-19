@@ -1,4 +1,4 @@
-﻿@model IEnumerable<SodaL_coursework.Models.Product>
+@model IEnumerable<SodaL_coursework.Models.Product>
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -13,6 +13,8 @@
         <a asp-action="Categories" class="btn btn-warning text-dark fw-bold">
             <i class="bi bi-tags-fill"></i> Категорії
         </a>
+
+        <a asp-action="Brands" class="btn btn-outline-primary">Бренди</a>
 
         <a asp-action="Orders" class="btn btn-primary">
             <i class="bi bi-list-check"></i> Переглянути замовлення
@@ -36,7 +38,8 @@
                         <img src="@item.ImageUrl" style="height: 50px; object-fit: contain;" />
                     </td>
                     <td>
-                        <span class="fw-bold">@item.Name</span>
+                        <a asp-controller="Home" asp-action="Details" asp-route-id="@item.Id" class="fw-bold">@item.Name</a>
+                        <small>@item.Brand?.Name @item.SKU</small>
                         @if (item.IsArchived)
                         {
                             <span class="badge bg-secondary ms-2">Архівний</span>

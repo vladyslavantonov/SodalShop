@@ -1,0 +1,80 @@
+@model SodaL_coursework.ViewModels.ProductInput
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+
+        <div class="mb-3">
+            <label class="form-label">Назва товару</label>
+            <input asp-for="Name" class="form-control" required />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Категорія</label>
+            <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories">
+                <option value="">-- Оберіть категорію --</option>
+            </select>
+            <span asp-validation-for="CategoryId" class="text-danger"></span>
+        </div>
+
+        <button type="submit" name="command" value="LoadSpecifications" formnovalidate class="btn btn-outline-secondary mb-3">Завантажити характеристики категорії</button>
+        <p class="text-muted">Після зміни категорії натисніть цю кнопку. Введені характеристики буде очищено; товар ще не зберігається.</p>
+        <div class="mb-3">
+            <label asp-for="BrandId" class="form-label">Бренд (необов’язково)</label>
+            <select asp-for="BrandId" asp-items="ViewBag.Brands" class="form-select"><option value="">Без бренду</option></select>
+            <span asp-validation-for="BrandId" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="SKU" class="form-label">SKU (необов’язково, унікальний)</label>
+            <input asp-for="SKU" class="form-control" />
+            <span asp-validation-for="SKU" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Опис</label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Ціна (грн)</label>
+            <input asp-for="Price" type="number" step="0.01" class="form-control" required />
+            <span asp-validation-for="Price" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">URL фото</label>
+            <input asp-for="ImageUrl" class="form-control" placeholder="https://..." />
+            <span asp-validation-for="ImageUrl" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Знижка у відсотках (0 - якщо немає)</label>
+            <input asp-for="DiscountPercent" type="number" min="0" max="100" class="form-control" />
+            <span asp-validation-for="DiscountPercent" class="text-danger"></span>
+        </div>
+
+        <div class="form-check mb-3">
+            <input asp-for="IsAvailable" class="form-check-input" /><label asp-for="IsAvailable" class="form-check-label">Доступний для замовлення</label>
+        </div>
+        <h4>Технічні характеристики</h4>
+        <p class="text-muted">Усі значення необов’язкові. Порожнє поле видаляє збережене значення. Числа вводьте з крапкою.</p>
+        @for (var i = 0; i < Model.Specifications.Count; i++)
+        {
+            <div class="mb-3">
+                <input type="hidden" asp-for="Specifications[i].AttributeDefinitionId" />
+                <label asp-for="Specifications[i].Value" class="form-label">@Model.Specifications[i].Name @Model.Specifications[i].Unit</label>
+                @if (Model.Specifications[i].DataType == AttributeDataType.Boolean)
+                {
+                    <select asp-for="Specifications[i].Value" class="form-select">
+                        <option value="">Не вказано</option><option value="true">Так</option><option value="false">Ні</option>
+                    </select>
+                }
+                else if (Model.Specifications[i].DataType == AttributeDataType.Number)
+                {
+                    <input asp-for="Specifications[i].Value" type="number" step="any" class="form-control" />
+                }
+                else
+                {
+                    <input asp-for="Specifications[i].Value" class="form-control" />
+                }
+                <span asp-validation-for="Specifications[i].Value" class="text-danger"></span>
+            </div>
+        }

@@ -1,0 +1,28 @@
+@model SodaL_coursework.ViewModels.BrandInput
+@{ var brands = ViewBag.BrandList as List<SodaL_coursework.ViewModels.BrandListItem> ?? new(); }
+<div class="container mt-4">
+    <h2>Бренди</h2>
+    <form asp-action="AddBrand" method="post" class="card p-3 mb-4">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <label asp-for="Name">Назва бренду</label>
+        <input asp-for="Name" class="form-control mb-2" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <button class="btn btn-success">Додати бренд</button>
+    </form>
+    <table class="table table-hover">
+        <thead><tr><th>Назва</th><th>Товарів (з архівними)</th><th>Дії</th></tr></thead>
+        <tbody>
+        @foreach (var brand in brands)
+        {
+            <tr><td>@brand.Name</td><td>@brand.ProductCount</td><td>
+                <a asp-action="EditBrand" asp-route-id="@brand.Id" class="btn btn-sm btn-warning">Редагувати</a>
+                <form asp-action="DeleteBrand" asp-route-id="@brand.Id" method="post" class="d-inline">
+                    <button class="btn btn-sm btn-danger">Видалити</button>
+                </form>
+            </td></tr>
+        }
+        </tbody>
+    </table>
+    <a asp-action="Index" class="btn btn-outline-secondary">До товарів</a>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

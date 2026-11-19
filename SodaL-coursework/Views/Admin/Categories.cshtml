@@ -44,6 +44,7 @@
                     </td>
                     <td>@item.Name</td>
                     <td>
+                        <a asp-action="AttributeDefinitions" asp-route-categoryId="@item.Id" class="btn btn-sm btn-outline-primary mb-2">Характеристики</a>
                         <form asp-action="DeleteCategory" asp-route-id="@item.Id" method="post">
                             <button class="btn btn-sm btn-danger">Видалити</button>
                         </form>

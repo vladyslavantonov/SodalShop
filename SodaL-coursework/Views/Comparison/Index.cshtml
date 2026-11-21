@@ -1,0 +1,61 @@
+@model SodaL_coursework.ViewModels.ComparisonPage
+@{
+    ViewData["Title"] = "Порівняння";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="mb-0">Порівняння</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Home" asp-action="Index" asp-route-categoryId="@Model.Products.FirstOrDefault()?.CategoryId"
+           class="btn btn-outline-secondary">До каталогу</a>
+        @if (Model.Products.Count > 0)
+        {
+            <form asp-action="Clear" method="post">
+                <button type="submit" class="btn btn-outline-danger">Очистити</button>
+            </form>
+        }
+    </div>
+</div>
+
+<partial name="_ComparisonMessage" />
+
+@if (Model.Products.Count == 0)
+{
+    <p>Додайте до чотирьох товарів однієї категорії, щоб порівняти їх.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered bg-white align-middle">
+            <caption class="caption-top">@Model.Products[0].Category</caption>
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Характеристика</th>
+                    @foreach (var product in Model.Products)
+                    {
+                        <th scope="col" style="min-width: 10rem">
+                            <a asp-controller="Home" asp-action="Details" asp-route-id="@product.Id">@product.Name</a>
+                            <form asp-action="Remove" method="post" class="mt-2">
+                                <input type="hidden" name="id" value="@product.Id" />
+                                <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                        aria-label="Видалити @product.Name з порівняння">Видалити</button>
+                            </form>
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <th scope="row">@row.Name</th>
+                        @foreach (var value in row.Values)
+                        {
+                            <td>@value</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

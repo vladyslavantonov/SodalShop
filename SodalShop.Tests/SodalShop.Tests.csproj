@@ -14,5 +14,6 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <ProjectReference Include="../SodaL-coursework/SodaL-coursework.csproj" />
+    <None Include="../docs/phase-2b-demo.sql" Link="phase-2b-demo.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -25,6 +25,7 @@ public class LogoutModel : PageModel
         HttpContext.Session.Remove(CartSession.Key);
         HttpContext.Session.Remove(CartSession.RevisionKey);
         HttpContext.Session.Remove(CheckoutSession.Key);
+        HttpContext.Session.Remove(ComparisonSession.Key);
         return LocalRedirect(ReturnUrl);
     }
 

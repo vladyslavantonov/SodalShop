@@ -55,7 +55,7 @@ public sealed class CatalogPostgresFixture : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 }
 
-public sealed class CatalogPostgresTests(CatalogPostgresFixture fixture) : IClassFixture<CatalogPostgresFixture>
+public sealed partial class CatalogPostgresTests(CatalogPostgresFixture fixture) : IClassFixture<CatalogPostgresFixture>
 {
     [PostgresFact]
     public async Task MigrationPreservesLegacyProductAndHistoricalLine()

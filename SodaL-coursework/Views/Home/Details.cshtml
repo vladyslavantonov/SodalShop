@@ -1,10 +1,17 @@
 @model Product
 @inject SodaL_coursework.Services.ProductPricingService Pricing
+@{
+    ViewData["Title"] = Model.Name;
+}
 <div class="container mt-4">
     <h1>@Model.Name</h1>
+    <partial name="_ComparisonMessage" />
     @if (Model.IsArchived) { <p class="badge bg-secondary">Архівний</p> }
     <div class="row">
-        <div class="col-md-5"><img src="@Model.ImageUrl" alt="@Model.Name" class="img-fluid" style="max-height: 400px;" /></div>
+        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+        {
+            <div class="col-md-5"><img src="@Model.ImageUrl" alt="@Model.Name" class="img-fluid" style="max-height: 400px;" /></div>
+        }
         <div class="col-md-7">
             <p>Бренд: @(Model.Brand?.Name ?? "Не вказано")</p>
             <p>SKU: @(Model.SKU ?? "Не вказано")</p>
@@ -13,10 +20,21 @@
             @if (Model.DiscountPercent > 0) { <del>@Model.Price.ToString("N2") ₴</del> }
             <p class="fs-4 fw-bold">@Pricing.GetUnitPrice(Model).ToString("N2") ₴</p>
             <p>@(Model.IsAvailable && !Model.IsArchived ? "Доступний" : "Недоступний")</p>
-            @if (Model.IsAvailable && !Model.IsArchived)
-            {
-                <button type="button" onclick="addToCart(@Model.Id)" class="btn btn-primary">В кошик</button>
-            }
+            <div class="d-flex flex-wrap gap-2">
+                @if (Model.IsAvailable && !Model.IsArchived)
+                {
+                    <button type="button" onclick="addToCart(@Model.Id)" class="btn btn-primary">В кошик</button>
+                }
+                @if (!Model.IsArchived)
+                {
+                    <form asp-controller="Comparison" asp-action="Add" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnUrl" value="@Url.Action("Details", "Home", new { id = Model.Id })" />
+                        <button type="submit" class="btn btn-outline-dark">До порівняння</button>
+                    </form>
+                    <a asp-controller="Comparison" asp-action="Index" class="btn btn-link">Порівняння</a>
+                }
+            </div>
         </div>
     </div>
     <h2 class="mt-4">Технічні характеристики</h2>

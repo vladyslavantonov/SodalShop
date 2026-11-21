@@ -44,9 +44,7 @@ public static class CatalogSpecifications
                 case AttributeDataType.Text when raw.Length <= 2000:
                     value.TextValue = raw;
                     break;
-                case AttributeDataType.Number when HasSupportedPrecision(raw) && decimal.TryParse(raw,
-                    NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                    CultureInfo.InvariantCulture, out var number):
+                case AttributeDataType.Number when TryParseNumber(raw, out var number):
                     value.NumberValue = number;
                     break;
                 case AttributeDataType.Boolean when bool.TryParse(raw, out var boolean):
@@ -61,12 +59,15 @@ public static class CatalogSpecifications
         return errors;
     }
 
-    private static bool HasSupportedPrecision(string raw)
+    internal static bool TryParseNumber(string raw, out decimal number)
     {
         // Decimal.TryParse otherwise rounds overly precise inputs. Reject them explicitly.
+        number = default;
         var digits = raw.TrimStart('+', '-').Replace(".", "").TrimStart('0');
         var point = raw.IndexOf('.');
-        return digits.Length <= 28 && (point < 0 || raw.Length - point - 1 <= 28);
+        return digits.Length <= 28 && (point < 0 || raw.Length - point - 1 <= 28)
+            && decimal.TryParse(raw, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out number);
     }
 
     // Replace only current specifications. OrderItem snapshots are never involved.

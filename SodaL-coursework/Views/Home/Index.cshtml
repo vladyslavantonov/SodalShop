@@ -1,102 +1,224 @@
-﻿@model IEnumerable<SodaL_coursework.Models.Product>
-
-@inject SodaL_coursework.Services.ProductPricingService Pricing
+@model SodaL_coursework.ViewModels.CatalogPage
+@using SodaL_coursework.ViewModels
 @{
-    ViewData["Title"] = "Головна";
-    var categories = ViewBag.Categories as List<SodaL_coursework.Models.Category>;
+    ViewData["Title"] = "Каталог";
+    var filters = Model.Query;
+    var catalogUrl = Url.Action("Index", "Home")!;
+    var returnUrl = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
 }
 
-<div class="py-3 px-4 mb-4 bg-light rounded-3 border position-relative overflow-hidden" style="background: linear-gradient(to right, #eef2f3, #8e9eab);">
-    <div class="py-3 px-4 mb-4 bg-light rounded-3 border position-relative overflow-hidden" style="background: linear-gradient(to right, #eef2f3, #8e9eab);">
-        <div class="container-fluid position-relative" style="z-index: 2;">
-            <h1 class="display-6 fw-bold text-dark">Ласкаво просимо в Sodal Shop</h1> <p class="col-md-8 fs-5">Найкраща техніка для навчання та роботи. Знижки до кінця тижня!</p>
-
-            <a asp-action="Index" asp-route-showSales="true" class="btn btn-primary shadow-sm">
-                🔥 Переглянути акції
-            </a>
-        </div>
-    </div>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="mb-0">Каталог</h1>
+    <a asp-controller="Comparison" asp-action="Index" class="btn btn-outline-dark">Порівняння</a>
 </div>
 
-<div class="mb-5">
-    <h3 class="mb-3">Категорії</h3>
-    <div class="d-flex gap-3 overflow-auto py-3 px-2" style="white-space: nowrap;">
-        <a asp-action="Index" asp-route-categoryId="" class="category-card text-decoration-none text-center text-dark border rounded p-3 bg-white" style="min-width: 120px;">
-            <div class="fs-1 mb-2"><i class="bi bi-grid-fill"></i></div>
-            <div class="fw-bold">Всі</div>
-        </a>
+<partial name="_ComparisonMessage" />
 
-        @if (categories != null)
-        {
-            @foreach (var cat in categories)
-            {
-                <a asp-action="Index" asp-route-categoryId="@cat.Id" class="category-card text-decoration-none text-center text-dark border rounded p-3 bg-white" style="min-width: 140px;">
-                    @if (!string.IsNullOrEmpty(cat.IconUrl))
-                    {
-                        <img src="@cat.IconUrl" style="height: 40px; width: 40px; object-fit: contain;" class="mb-2">
-                    }
-                    else
-                    {
-                        <div class="fs-1 mb-2"><i class="bi bi-laptop"></i></div>
-                    }
-                    <div class="fw-bold">@cat.Name</div>
-                </a>
-            }
-        }
-    </div>
-</div>
-
-<h3 class="mb-3">@ViewBag.CurrentCategory</h3>
-
-<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-    @foreach (var item in Model)
-    {
-        <div class="col">
-            <div class="card h-100 shadow-sm border-0 position-relative">
-
-                @if (item.DiscountPercent > 0)
-                {
-                    <span class="position-absolute top-0 start-0 bg-danger text-white px-2 py-1 m-2 rounded fw-bold small">
-                        -@item.DiscountPercent%
-                    </span>
-                }
-
-                <img src="@item.ImageUrl" class="card-img-top p-3" style="height: 200px; object-fit: contain;" alt="@item.Name">
-
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title text-truncate" title="@item.Name"><a asp-action="Details" asp-route-id="@item.Id">@item.Name</a></h5>
-
-                    <p class="card-text text-muted small mb-3">
-                        @(item.Description?.Length > 50 ? item.Description.Substring(0, 47) + "..." : item.Description)
-                    </p>
-
-                    <div class="mt-auto">
-                        <div class="mb-2">
-                            @if (item.DiscountPercent > 0)
-                            {
-                                <span class="text-muted text-decoration-line-through me-2 small">@item.Price ₴</span>
-                                <span class="fs-5 fw-bold text-danger">@Pricing.GetUnitPrice(item).ToString("N2") ₴</span>
-                            }
-                            else
-                            {
-                                <span class="fs-5 fw-bold text-dark">@Pricing.GetUnitPrice(item).ToString("N2") ₴</span>
-                            }
-                        </div>
-
-                        <button type="button" onclick="addToCart(@item.Id)" class="btn btn-outline-primary w-100">
-                            <i class="bi bi-cart-plus"></i> В кошик
-                        </button>
-                    </div>
+<div class="row g-4">
+    <aside class="col-12 col-md-4 col-lg-3">
+        <form asp-action="Index" method="get" class="border rounded bg-white p-3 d-grid gap-3">
+            <h2 class="h5 mb-0">Фільтри</h2>
+            <div>
+                <label for="catalog-search" class="form-label">Назва, SKU або бренд</label>
+                <input id="catalog-search" name="searchString" type="search" class="form-control" value="@filters.SearchString" />
+            </div>
+            <div>
+                <label for="catalog-category" class="form-label">Категорія</label>
+                <div class="input-group">
+                    <select id="catalog-category" name="categoryId" class="form-select">
+                        <option value="">Усі</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Id" selected="@(category.Id == filters.CategoryId)">@category.Name</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-outline-secondary">Обрати</button>
                 </div>
             </div>
-        </div>
-    }
-</div>
+            <div>
+                <label for="catalog-brand" class="form-label">Бренд</label>
+                <select id="catalog-brand" name="brandId" class="form-select">
+                    <option value="">Усі</option>
+                    @foreach (var brand in Model.Brands)
+                    {
+                        <option value="@brand.Id" selected="@(brand.Id == filters.BrandId)">@brand.Name</option>
+                    }
+                </select>
+            </div>
+            <fieldset>
+                <legend class="fs-6">Ціна, ₴</legend>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label for="min-price" class="form-label small">Від</label>
+                        <input id="min-price" name="minPrice" class="form-control" type="number" min="0" step="any"
+                               value="@CatalogQuery.Number(filters.MinPrice)" />
+                    </div>
+                    <div class="col-6">
+                        <label for="max-price" class="form-label small">До</label>
+                        <input id="max-price" name="maxPrice" class="form-control" type="number" min="0" step="any"
+                               value="@CatalogQuery.Number(filters.MaxPrice)" />
+                    </div>
+                </div>
+            </fieldset>
+            <div>
+                <label for="catalog-available" class="form-label">Наявність</label>
+                <select id="catalog-available" name="available" class="form-select">
+                    <option value="">Будь-яка</option>
+                    <option value="true" selected="@(filters.Available == true)">В наявності</option>
+                    <option value="false" selected="@(filters.Available == false)">Немає в наявності</option>
+                </select>
+            </div>
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="showSales" value="true" checked="@filters.ShowSales" />
+                <span class="form-check-label">Тільки зі знижкою</span>
+            </label>
+            <div>
+                <label for="catalog-sort" class="form-label">Сортування</label>
+                <select id="catalog-sort" name="sort" class="form-select">
+                    <option value="">За замовчуванням</option>
+                    <option value="price-asc" selected="@(filters.Sort == "price-asc")">Від дешевих до дорогих</option>
+                    <option value="price-desc" selected="@(filters.Sort == "price-desc")">Від дорогих до дешевих</option>
+                    <option value="name-asc" selected="@(filters.Sort == "name-asc")">Назва від А до Я</option>
+                    <option value="name-desc" selected="@(filters.Sort == "name-desc")">Назва від Я до А</option>
+                </select>
+            </div>
+            @if (Model.Facets.Count > 0)
+            {
+                <h3 class="h6 border-top pt-3 mb-0">Характеристики</h3>
+                @foreach (var facet in Model.Facets)
+                {
+                    var label = string.IsNullOrEmpty(facet.Unit) ? facet.Name : $"{facet.Name}, {facet.Unit}";
+                    switch (facet.Type)
+                    {
+                        case AttributeDataType.Text:
+                            if (facet.Options.Count > 0 || facet.Filter.Text.Length > 0)
+                            {
+                                <fieldset>
+                                    <legend class="fs-6">@label</legend>
+                                    <div class="overflow-auto" style="max-height: 11rem">
+                                        @foreach (var option in facet.Options.Union(facet.Filter.Text))
+                                        {
+                                            <label class="form-check mb-1">
+                                                <input type="checkbox" class="form-check-input" name="text.@facet.Id"
+                                                       value="@option" checked="@facet.Filter.Text.Contains(option)" />
+                                                <span class="form-check-label text-break">@option</span>
+                                            </label>
+                                        }
+                                    </div>
+                                </fieldset>
+                            }
+                            break;
+                        case AttributeDataType.Number:
+                            <fieldset>
+                                <legend class="fs-6">@label</legend>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label small" for="facet-min-@facet.Id">Від</label>
+                                        <input id="facet-min-@facet.Id" type="number" step="any" class="form-control"
+                                               name="min.@facet.Id" value="@CatalogQuery.Number(facet.Filter.Minimum)" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small" for="facet-max-@facet.Id">До</label>
+                                        <input id="facet-max-@facet.Id" type="number" step="any" class="form-control"
+                                               name="max.@facet.Id" value="@CatalogQuery.Number(facet.Filter.Maximum)" />
+                                    </div>
+                                </div>
+                            </fieldset>
+                            break;
+                        case AttributeDataType.Boolean:
+                            <div>
+                                <label class="form-label" for="facet-bool-@facet.Id">@label</label>
+                                <select id="facet-bool-@facet.Id" name="bool.@facet.Id" class="form-select">
+                                    <option value="">Будь-яке</option>
+                                    <option value="true" selected="@(facet.Filter.Boolean == true)">Так</option>
+                                    <option value="false" selected="@(facet.Filter.Boolean == false)">Ні</option>
+                                </select>
+                            </div>
+                            break;
+                    }
+                }
+            }
+            <button type="submit" class="btn btn-primary">Застосувати</button>
+            <a class="btn btn-outline-secondary" href="@catalogUrl">Скинути</a>
+        </form>
+    </aside>
 
-@if (!Model.Any())
-{
-    <div class="alert alert-warning py-4 text-center">
-        <i class="bi bi-search fs-3 d-block mb-2"></i>
-        Товарів не знайдено. Спробуйте змінити фільтри.
-    </div>
-}
+    <section class="col-12 col-md-8 col-lg-9" aria-label="Результати пошуку">
+        <p class="text-muted">Знайдено товарів: @Model.Total</p>
+        @if (Model.Products.Count == 0)
+        {
+            <div class="alert alert-warning">Товарів не знайдено. Спробуйте змінити фільтри.</div>
+        }
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
+            @foreach (var product in Model.Products)
+            {
+                <div class="col">
+                    <article class="card h-100 shadow-sm">
+                        @if (!string.IsNullOrEmpty(product.ImageUrl))
+                        {
+                            <img src="@product.ImageUrl" class="card-img-top p-3" style="height: 11rem; object-fit: contain;"
+                                 alt="@product.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="bg-light rounded-top d-flex align-items-center justify-content-center text-secondary"
+                                 style="height: 11rem" aria-hidden="true">
+                                <i class="bi bi-image fs-1"></i>
+                            </div>
+                        }
+                        @if (product.DiscountPercent > 0)
+                        {
+                            <span class="position-absolute top-0 start-0 badge bg-danger m-2">-@product.DiscountPercent%</span>
+                        }
+                        <div class="card-body d-flex flex-column">
+                            @if (product.Brand != null)
+                            {
+                                <p class="small text-muted mb-1">@product.Brand</p>
+                            }
+                            <h2 class="h5 card-title text-break">
+                                <a asp-action="Details" asp-route-id="@product.Id" class="text-reset text-decoration-none">@product.Name</a>
+                            </h2>
+                            <p class="small @(product.IsAvailable ? "text-success" : "text-muted") mb-2">
+                                @(product.IsAvailable ? "В наявності" : "Немає в наявності")
+                            </p>
+                            <div class="mt-auto mb-3">
+                                @if (product.DiscountPercent > 0)
+                                {
+                                    <del class="small text-muted me-2">@product.BasePrice.ToString("N2") ₴</del>
+                                }
+                                <span class="fs-5 fw-bold @(product.DiscountPercent > 0 ? "text-danger" : "")">
+                                    @product.EffectivePrice.ToString("N2") ₴
+                                </span>
+                            </div>
+                            <div class="d-grid gap-2">
+                                <a asp-action="Details" asp-route-id="@product.Id" class="btn btn-outline-secondary btn-sm">Деталі</a>
+                                <button type="button" onclick="addToCart(@product.Id)" class="btn btn-outline-primary btn-sm"
+                                        disabled="@(!product.IsAvailable)">В кошик</button>
+                                <form asp-controller="Comparison" asp-action="Add" method="post">
+                                    <input type="hidden" name="id" value="@product.Id" />
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="btn btn-outline-dark btn-sm w-100">До порівняння</button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+
+        @if (Model.PageCount > 1)
+        {
+            <nav class="d-flex flex-wrap align-items-center gap-3 mt-4" aria-label="Сторінки каталогу">
+                @if (Model.Page > 1)
+                {
+                    <a rel="prev" href="@(catalogUrl + Model.PageQueryString(Model.Page - 1))" class="btn btn-outline-secondary">Попередня</a>
+                }
+                <span>Сторінка @Model.Page з @Model.PageCount</span>
+                @if (Model.Page < Model.PageCount)
+                {
+                    <a rel="next" href="@(catalogUrl + Model.PageQueryString(Model.Page + 1))" class="btn btn-outline-secondary">Наступна</a>
+                }
+            </nav>
+        }
+    </section>
+</div>

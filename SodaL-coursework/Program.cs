@@ -19,6 +19,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddSingleton<ProductPricingService>();
 builder.Services.AddScoped<CartPricingService>();
+builder.Services.AddScoped<CatalogQueryService>();
+builder.Services.AddScoped<ComparisonService>();
 
 // 2. Identity
 builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = false)
